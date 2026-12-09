@@ -11,23 +11,21 @@ import com.aidenholmes.backstock.common.error.NotFoundException;
 import com.aidenholmes.backstock.common.error.VersionMismatchException;
 import com.aidenholmes.backstock.common.web.EntityTags;
 import com.aidenholmes.backstock.common.web.Versioned;
+import com.aidenholmes.backstock.security.BackstockWebMvcTest;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-@ActiveProfiles("test")
-@WebMvcTest(CategoryController.class)
+@BackstockWebMvcTest(CategoryController.class)
 class CategoryControllerTest {
 
     private static final Instant NOW = Instant.parse("2026-10-19T10:00:00Z");

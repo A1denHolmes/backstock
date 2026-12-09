@@ -49,6 +49,10 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
         </dependency>
         <dependency>
@@ -90,6 +94,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -265,6 +274,7 @@
                                 <exclude>**/common/persistence/BaseEntity.class</exclude>
                                 <exclude>**/common/persistence/AuditableEntity.class</exclude>
                                 <exclude>com/aidenholmes/backstock/config/**</exclude>
+                                <exclude>com/aidenholmes/backstock/security/SecurityConfig.class</exclude>
                             </excludes>
                             <rules>
                                 <rule>

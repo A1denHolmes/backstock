@@ -5,21 +5,19 @@ import static org.mockito.Mockito.when;
 
 import com.aidenholmes.backstock.common.error.ConflictException;
 import com.aidenholmes.backstock.common.error.NotFoundException;
+import com.aidenholmes.backstock.security.BackstockWebMvcTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-@ActiveProfiles("test")
-@WebMvcTest(ProductStockController.class)
+@BackstockWebMvcTest(ProductStockController.class)
 class ProductStockControllerTest {
 
     @Autowired
