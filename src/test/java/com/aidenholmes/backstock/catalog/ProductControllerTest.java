@@ -12,6 +12,7 @@ import com.aidenholmes.backstock.common.error.NotFoundException;
 import com.aidenholmes.backstock.common.error.VersionMismatchException;
 import com.aidenholmes.backstock.common.web.EntityTags;
 import com.aidenholmes.backstock.common.web.Versioned;
+import com.aidenholmes.backstock.security.BackstockWebMvcTest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashMap;
@@ -23,7 +24,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -31,14 +31,12 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.json.JsonMapper;
 
-@ActiveProfiles("test")
-@WebMvcTest(ProductController.class)
+@BackstockWebMvcTest(ProductController.class)
 class ProductControllerTest {
 
     private static final ProductFilterRequest NO_FILTERS = new ProductFilterRequest(null, null, null);

@@ -3,17 +3,17 @@ package com.aidenholmes.backstock.common.error;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.aidenholmes.backstock.common.web.PreconditionRequiredException;
+import com.aidenholmes.backstock.security.BackstockWebMvcTest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,8 +22,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-@ActiveProfiles("test")
-@WebMvcTest(GlobalExceptionHandlerTest.ThrowingController.class)
+@BackstockWebMvcTest(GlobalExceptionHandlerTest.ThrowingController.class)
 @Import(GlobalExceptionHandlerTest.ThrowingController.class)
 class GlobalExceptionHandlerTest {
 
@@ -164,6 +163,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @RestController
+    @TestComponent
     static class ThrowingController {
 
         @GetMapping("/test/not-found")
