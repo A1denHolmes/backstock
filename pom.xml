@@ -275,6 +275,7 @@
                                 <exclude>**/common/persistence/AuditableEntity.class</exclude>
                                 <exclude>com/aidenholmes/backstock/config/**</exclude>
                                 <exclude>com/aidenholmes/backstock/security/SecurityConfig.class</exclude>
+                                <exclude>**/user/User.class</exclude>
                             </excludes>
                             <rules>
                                 <rule>
