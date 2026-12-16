@@ -22,6 +22,7 @@ class PasswordEncoderConfig {
         Argon2PasswordEncoder argonEncoder =
                 new Argon2PasswordEncoder(SALT_LENGTH, HASH_LENGTH, PARALLELISM, MEMORY_KIB, ITERATIONS);
 
-        return new DelegatingPasswordEncoder(ARGON2_ID, Map.of(ARGON2_ID, argonEncoder));
+        return new NormalizingPasswordEncoder(
+                new DelegatingPasswordEncoder(ARGON2_ID, Map.of(ARGON2_ID, argonEncoder)));
     }
 }

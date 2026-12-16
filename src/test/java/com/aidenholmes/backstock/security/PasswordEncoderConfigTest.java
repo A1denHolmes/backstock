@@ -60,4 +60,34 @@ class PasswordEncoderConfigTest {
         assertThatThrownBy(() -> encoder.matches("random-password", encoded))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void matchesCanonicallyEquivalentPasswords() {
+        String encodedPassword = encoder.encode("e\u0301");
+
+        assertThat(encoder.matches("\u00E9", encodedPassword)).isTrue();
+    }
+
+    @Test
+    void matchesCanonicallyEquivalentPasswordsInReverseOrder() {
+        String encodedPassword = encoder.encode("\u00E9");
+
+        assertThat(encoder.matches("e\u0301", encodedPassword)).isTrue();
+    }
+
+    @Test
+    void distinguishesPasswordsWithDifferentCase() {
+        String encodedPassword = encoder.encode("MyTestPassword123");
+
+        assertThat(encoder.matches("myTestPassword123", encodedPassword)).isFalse();
+    }
+
+    @Test
+    void distinguishesPasswordsWithDifferentWhitespace() {
+        String encodedPassword = encoder.encode(" MyTestPassword123 ");
+
+        assertThat(encoder.matches("MyTestPassword123", encodedPassword)).isFalse();
+        assertThat(encoder.matches(" MyTestPassword123", encodedPassword)).isFalse();
+        assertThat(encoder.matches("MyTestPassword123 ", encodedPassword)).isFalse();
+    }
 }
