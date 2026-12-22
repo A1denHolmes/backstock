@@ -3,6 +3,7 @@ package com.aidenholmes.backstock.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
 import java.util.Base64;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,7 +12,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 class PasswordEncoderConfigTest {
 
-    private final PasswordEncoder encoder = new PasswordEncoderConfig().passwordEncoder();
+    private final PasswordEncoder encoder =
+            new PasswordEncoderConfig().passwordEncoder(new PasswordHashingProperties(4, Duration.ofMillis(500)));
 
     @Test
     void encodesPasswordWithConfiguredArgon2idParameters() {

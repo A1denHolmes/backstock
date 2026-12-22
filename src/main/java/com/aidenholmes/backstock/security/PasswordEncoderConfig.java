@@ -1,6 +1,7 @@
 package com.aidenholmes.backstock.security;
 
 import java.util.Map;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
@@ -8,6 +9,7 @@ import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(PasswordHashingProperties.class)
 class PasswordEncoderConfig {
 
     private static final int SALT_LENGTH = 16;
@@ -18,11 +20,13 @@ class PasswordEncoderConfig {
     private static final String ARGON2_ID = "argon2id";
 
     @Bean
-    PasswordEncoder passwordEncoder() {
+    PasswordEncoder passwordEncoder(PasswordHashingProperties passwordHashingProperties) {
         Argon2PasswordEncoder argonEncoder =
                 new Argon2PasswordEncoder(SALT_LENGTH, HASH_LENGTH, PARALLELISM, MEMORY_KIB, ITERATIONS);
 
-        return new NormalizingPasswordEncoder(
+        NormalizingPasswordEncoder normalizingEncoder = new NormalizingPasswordEncoder(
                 new DelegatingPasswordEncoder(ARGON2_ID, Map.of(ARGON2_ID, argonEncoder)));
+
+        return new ConcurrencyLimitedPasswordEncoder(normalizingEncoder, passwordHashingProperties);
     }
 }
