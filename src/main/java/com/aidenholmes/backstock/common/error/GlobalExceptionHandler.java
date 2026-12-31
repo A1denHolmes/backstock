@@ -1,6 +1,7 @@
 package com.aidenholmes.backstock.common.error;
 
 import com.aidenholmes.backstock.common.web.PreconditionRequiredException;
+import com.aidenholmes.backstock.security.PasswordHashingOverloadedException;
 import java.util.List;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +29,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String OPTIMISTIC_LOCKING_FAILURE_DETAIL =
             "The resource was modified by another request. Reload it and try again";
     private static final String INVALID_FIELD_DEFAULT_MESSAGE = "is invalid";
+    private static final int RETRY_AFTER_SECONDS = 1;
 
     @Override
     protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
@@ -60,6 +62,13 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(VersionMismatchException.class)
     ProblemDetail handleVersionMismatch(VersionMismatchException ex) {
         return forDomainException(HttpStatus.PRECONDITION_FAILED, ex);
+    }
+
+    @ExceptionHandler(PasswordHashingOverloadedException.class)
+    ResponseEntity<ProblemDetail> handlePasswordHashingOverloaded(PasswordHashingOverloadedException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(RETRY_AFTER_SECONDS))
+                .body(forDomainException(HttpStatus.SERVICE_UNAVAILABLE, ex));
     }
 
     @ExceptionHandler(PreconditionRequiredException.class)

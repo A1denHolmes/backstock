@@ -30,3 +30,8 @@ spring:
       accept-float-as-int: false
 springdoc:
   default-produces-media-type: application/json
+backstock:
+  security:
+    password-hashing:
+      permits: ${PASSWORD_HASHING_PERMITS:4}
+      acquire-timeout: ${PASSWORD_HASHING_ACQUIRE_TIMEOUT:500ms}

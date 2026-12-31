@@ -4,14 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.aidenholmes.backstock.common.web.PreconditionRequiredException;
 import com.aidenholmes.backstock.security.BackstockWebMvcTest;
+import com.aidenholmes.backstock.security.PasswordHashingOverloadedException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestComponent;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -162,6 +167,29 @@ class GlobalExceptionHandlerTest {
                 .isEqualTo("Version mismatch");
     }
 
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void passwordHashingOverloadedReturns503WithRetryAfterWithoutLeakingSecrets(CapturedOutput output) {
+        MvcTestResult result =
+                mvc.post().uri("/test/password-hashing-overloaded").exchange();
+
+        assertThat(result)
+                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .hasHeader(HttpHeaders.RETRY_AFTER, "1")
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson()
+                .doesNotHavePath("$.trace")
+                .doesNotHavePath("$.exception")
+                .extractingPath("$.status")
+                .isEqualTo(503);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("Password hashing is temporarily unavailable.");
+        assertThat(result).bodyText().doesNotContain("secret-leak-marker");
+        assertThat(output).doesNotContain("secret-leak-marker");
+    }
+
     @RestController
     @TestComponent
     static class ThrowingController {
@@ -208,6 +236,13 @@ class GlobalExceptionHandlerTest {
         @PutMapping("/test/version-mismatch")
         void versionMismatch() {
             throw new VersionMismatchException("Version mismatch");
+        }
+
+        @PostMapping("/test/password-hashing-overloaded")
+        void passwordHashingOverloaded() {
+            var exception = new PasswordHashingOverloadedException();
+            exception.initCause(new IllegalStateException("secret-leak-marker"));
+            throw exception;
         }
     }
 
