@@ -8,6 +8,43 @@ scenarios=(
     "MATCH_INVALID"
 )
 
+java_options=(
+    "-Xms512m"
+    "-Xmx512m"
+)
+
+print_environment() {
+    echo "Environment"
+    printf "%s\n" \
+        "Timestamp: $(date --iso-8601=seconds)" \
+        "Kernel: $(uname -r)" \
+        "Logical processors: $(nproc)" \
+        "Git revision: $(git rev-parse HEAD)"
+
+    awk '
+        $1 == "MemTotal:" { printf "Total memory: %.2f GiB\n", $2 / 1024 / 1024 }
+        $1 == "SwapTotal:" { printf "Total swap: %.2f GiB\n", $2 / 1024 / 1024 }
+    ' /proc/meminfo
+
+    LC_ALL=C lscpu | awk -F ':[[:space:]]*' '
+        $1 == "Model name" { cpu_model = $2 }
+        $1 == "Core(s) per socket" { cores = $2 }
+        $1 == "Socket(s)" { sockets = $2 }
+        END { printf "CPU model: %s\nPhysical cores: %d\n", cpu_model, cores * sockets }
+    '
+
+    local git_status
+    git_status=$(git status --porcelain)
+    if [[ -z $git_status ]]; then
+        git_status="clean"
+    else
+        git_status="dirty"
+    fi
+    printf "Git working tree: %s\n" "$git_status"
+
+    java "${java_options[@]}" -XX:+PrintCommandLineFlags -version
+} >&2
+
 run_benchmark() {
     local scenario=$1
     local workers=$2
@@ -16,7 +53,9 @@ run_benchmark() {
 
     echo "[$((++current))/${total}] $scenario workers=$workers permits=$permits timeout=${acquire_timeout_ms}ms" >&2
 
-    java "${java_options[@]}" \
+    local csv_row
+    csv_row="$(/usr/bin/time -f "%M" -o "$rss_file" java "${java_options[@]}" \
+        "-cp" "$classpath" \
         "$main_class" \
         "--scenario=$scenario" \
         "--workers=$workers" \
@@ -24,7 +63,12 @@ run_benchmark() {
         "--acquire-timeout-ms=$acquire_timeout_ms" \
         "--warmup-seconds=$5" \
         "--measurement-seconds=$6" \
-        "--format=CSV"
+        "--format=CSV")"
+
+    local peak_rss
+    peak_rss=$(<"$rss_file")
+
+    echo "$csv_row,$peak_rss"
 }
 
 run_smoke() {
@@ -157,6 +201,8 @@ esac
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$project_root"
 
+print_environment
+
 echo "Building benchmark..." >&2
 
 ./mvnw -B -q -Pbenchmarks \
@@ -169,17 +215,18 @@ dependencies="$(<target/benchmark-classpath.txt)"
 classpath="target/test-classes:target/classes:$dependencies"
 main_class="com.aidenholmes.backstock.security.PasswordHashingBenchmark"
 
-java_options=(
-    "-Xms512m"
-    "-Xmx512m"
-    "-cp"
-    "$classpath"
-)
-
 total=$(count_runs)
 current=0
 
-echo "scenario,permits,workers,acquire_timeout_ms,warmup_seconds,measurement_seconds,elapsed_seconds,attempts,successful,timeouts,timeout_rate_percent,throughput_ops_per_sec,min_ms,avg_ms,max_ms,p50_ms,p95_ms,p99_ms"
+rss_file=$(mktemp)
+trap 'rm -f "$rss_file"' EXIT
+
+printf '%s,%s,%s,%s,%s\n' \
+    "scenario,permits,workers,acquire_timeout_ms,warmup_seconds,measurement_seconds" \
+    "elapsed_seconds,attempts,successful,timeouts,timeout_rate_percent,throughput_ops_per_sec" \
+    "min_ms,avg_ms,max_ms,p50_ms,p95_ms,p99_ms" \
+    "cpu_seconds,average_cpu_cores,heap_used_before_mib,heap_used_after_mib" \
+    "heap_committed_mib,gc_collection_count,gc_collection_time_ms,peak_rss_kib"
 
 "run_${mode}"
 

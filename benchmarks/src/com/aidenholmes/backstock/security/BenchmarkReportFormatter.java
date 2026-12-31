@@ -40,6 +40,7 @@ final class BenchmarkReportFormatter {
             } else {
                 appendLatencyStats(out, report.latency());
             }
+            appendJvmMetrics(out, report.jvmMetrics());
             return out.toString();
         }
     }
@@ -60,7 +61,8 @@ final class BenchmarkReportFormatter {
                 String.valueOf(report.timeouts()),
                 formatCsvDouble(report.timeoutRatePercent()),
                 formatCsvDouble(report.throughput()),
-                formatCsvLatency(report.latency()));
+                formatCsvLatency(report.latency()),
+                formatCsvJvmMetrics(report.jvmMetrics()));
     }
 
     private static String formatCsvLatency(@Nullable LatencyStats stats) {
@@ -79,6 +81,22 @@ final class BenchmarkReportFormatter {
                 stats.p99() / NANOS_PER_MILLISECOND);
     }
 
+    private static String formatCsvJvmMetrics(JvmMetrics metrics) {
+        return String.join(
+                ",",
+                formatCsvDouble(metrics.cpuSeconds()),
+                formatCsvDouble(metrics.averageCpuCores()),
+                formatCsvDouble(metrics.heapUsedBeforeMiB()),
+                formatCsvDouble(metrics.heapUsedAfterMiB()),
+                formatCsvDouble(metrics.heapCommittedMiB()),
+                formatCsvLong(metrics.gcCollectionCount()),
+                formatCsvLong(metrics.gcCollectionTimeMillis()));
+    }
+
+    private static String formatCsvLong(@Nullable Long value) {
+        return value != null ? value.toString() : "";
+    }
+
     private static String formatCsvDouble(@Nullable Double value) {
         return value != null ? String.format(Locale.ROOT, "%.2f", value) : "";
     }
@@ -94,5 +112,28 @@ final class BenchmarkReportFormatter {
                 stats.p50() / NANOS_PER_MILLISECOND,
                 stats.p95() / NANOS_PER_MILLISECOND,
                 stats.p99() / NANOS_PER_MILLISECOND);
+    }
+
+    private static void appendJvmMetrics(Formatter out, JvmMetrics metrics) {
+        out.format("%nJVM metrics%n");
+        if (metrics.cpuSeconds() != null) {
+            out.format("CPU time:        %.2f s%n", metrics.cpuSeconds());
+        } else {
+            out.format("CPU time:        N/A%n");
+        }
+        if (metrics.averageCpuCores() != null) {
+            out.format("Avg CPU cores:   %.2f%n", metrics.averageCpuCores());
+        } else {
+            out.format("Avg CPU cores:   N/A%n");
+        }
+        out.format("Heap before:     %.2f MiB%n", metrics.heapUsedBeforeMiB());
+        out.format("Heap after:      %.2f MiB%n", metrics.heapUsedAfterMiB());
+        out.format("Heap committed:  %.2f MiB%n", metrics.heapCommittedMiB());
+        out.format("GC collections:  %s%n", metrics.gcCollectionCount() != null ? metrics.gcCollectionCount() : "N/A");
+        if (metrics.gcCollectionTimeMillis() != null) {
+            out.format("GC time:         %d ms%n", metrics.gcCollectionTimeMillis());
+        } else {
+            out.format("GC time:         N/A%n");
+        }
     }
 }

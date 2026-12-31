@@ -33,16 +33,14 @@ public class PasswordHashingBenchmark {
         if (warmupDuration.isPositive()) {
             runBenchmark(encoder, warmupDuration, config.scenario(), config.workers());
         }
-        BenchmarkResult result =
-                runBenchmark(encoder, config.measurementDuration(), config.scenario(), config.workers());
+        BenchmarkRun run = runBenchmark(encoder, config.measurementDuration(), config.scenario(), config.workers());
 
-        BenchmarkReport report = BenchmarkReport.from(config, result);
+        BenchmarkReport report = BenchmarkReport.from(config, run);
 
         System.out.println(BenchmarkReportFormatter.format(report));
     }
 
-    private static BenchmarkResult runBenchmark(
-            PasswordEncoder encoder, Duration duration, Scenario scenario, int workers)
+    private static BenchmarkRun runBenchmark(PasswordEncoder encoder, Duration duration, Scenario scenario, int workers)
             throws InterruptedException, ExecutionException {
         CountDownLatch ready = new CountDownLatch(workers);
         CompletableFuture<Long> start = new CompletableFuture<>();
@@ -52,6 +50,7 @@ public class PasswordHashingBenchmark {
         BooleanSupplier operation = createOperation(encoder, scenario);
 
         try (ExecutorService pool = Executors.newFixedThreadPool(workers)) {
+            JvmSnapshot before;
             try {
                 for (int i = 0; i < workers; i++) {
                     futures.add(pool.submit(() -> runWorker(operation, duration, ready, start)));
@@ -61,6 +60,7 @@ public class PasswordHashingBenchmark {
                     throw new IllegalStateException("Workers failed to initialize");
                 }
 
+                before = JvmSnapshot.capture();
                 start.complete(System.nanoTime());
             } finally {
                 start.cancel(false);
@@ -70,7 +70,9 @@ public class PasswordHashingBenchmark {
             for (Future<BenchmarkResult> future : futures) {
                 workerResults.add(future.get());
             }
-            return BenchmarkResult.merge(workerResults);
+            JvmSnapshot after = JvmSnapshot.capture();
+            BenchmarkResult mergedResults = BenchmarkResult.merge(workerResults);
+            return new BenchmarkRun(mergedResults, before, after);
         }
     }
 
